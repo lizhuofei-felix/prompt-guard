@@ -108,6 +108,7 @@ jobs:
           samples = json.loads(Path(os.environ["SAMPLE_SARIF"]).read_text(encoding="utf-8"))
           assert samples["version"] == "2.1.0"
           results = samples["runs"][0]["results"]
-          assert len(results) >= 11, f"Expected findings for all 11 intentional samples, got {len(results)}"
+          flagged_files = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in results}
+          assert len(flagged_files) == 11, f"Expected all 11 sample files flagged, got {len(flagged_files)}: {sorted(flagged_files)}"
           assert any(r["level"] == "error" for r in results)
           PY

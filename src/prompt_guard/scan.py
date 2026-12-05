@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import re
 import struct
 import sys
@@ -2255,18 +2256,30 @@ def scan_path(path: Path) -> list[Finding]:
     return findings
 
 
-def collect_targets(inputs: Iterable[str], recursive: bool) -> list[Path]:
+def collect_targets(
+    inputs: Iterable[str],
+    recursive: bool,
+    exclude_dirs: Iterable[str] = (),
+) -> list[Path]:
     """Resolve input files and optional directories."""
+    excluded = {name for name in exclude_dirs if name}
     targets: list[Path] = []
     for raw in inputs:
         p = Path(raw).expanduser()
         if p.is_file():
             targets.append(p)
         elif p.is_dir():
-            iterator = p.rglob("*") if recursive else p.iterdir()
-            for child in sorted(iterator):
-                if child.is_file() and child.suffix.lower() in SUPPORTED_EXTS:
-                    targets.append(child)
+            if recursive:
+                for dirpath, dirnames, filenames in os.walk(p):
+                    dirnames[:] = sorted(d for d in dirnames if d not in excluded)
+                    for fname in sorted(filenames):
+                        child = Path(dirpath) / fname
+                        if child.is_file() and child.suffix.lower() in SUPPORTED_EXTS:
+                            targets.append(child)
+            else:
+                for child in sorted(p.iterdir()):
+                    if child.is_file() and child.suffix.lower() in SUPPORTED_EXTS:
+                        targets.append(child)
         else:
             print(f"[WARN] Path not found: {raw}", file=sys.stderr)
     return targets
@@ -2278,6 +2291,13 @@ DESCRIPTION = "Scan external files for hidden text and prompt injection."
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("paths", nargs="+", help="File or directory paths to scan")
     parser.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories")
+    parser.add_argument(
+        "--exclude-dir",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Directory name to skip during recursive directory scans (repeatable)",
+    )
     fmt_group = parser.add_mutually_exclusive_group()
     fmt_group.add_argument("--json", action="store_true", help="Emit JSON output (equivalent to --format json)")
     fmt_group.add_argument(
@@ -2293,7 +2313,7 @@ def run(args: argparse.Namespace) -> int:
     if args.sanitize and (args.json or args.format is not None):
         print("[ERROR] --sanitize cannot be combined with --json or --format", file=sys.stderr)
         return 2
-    targets = collect_targets(args.paths, args.recursive)
+    targets = collect_targets(args.paths, args.recursive, getattr(args, "exclude_dir", ()))
     if args.sanitize:
         from .sanitize import sanitize_path
 

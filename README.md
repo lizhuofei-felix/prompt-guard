@@ -52,12 +52,13 @@ work with `uv run --managed-python --project "<checkout>" --frozen python "<chec
 
 ```bash
 prompt-guard scan "document.pdf"
-prompt-guard scan --recursive --json --strict "documents/"
+prompt-guard scan --recursive --exclude-dir .git --exclude-dir .venv "documents/"
 prompt-guard scan --recursive --format sarif "documents/" > results.sarif
 prompt-guard scan --sanitize "document.pdf"
 ```
 
-Use `-r` or `--recursive` to descend into directories, `--json` (or `--format json`) for structured
+Use `-r` or `--recursive` to descend into directories (`--exclude-dir NAME` skips named
+directories during recursive scans, repeatable), `--json` (or `--format json`) for structured
 findings, and `--format sarif` for SARIF 2.1.0 output (mapping `HIGH` to `error`, `MEDIUM` to
 `warning`, and `SUSPECT` and `LOW` to `note`, with unscannable files emitted as `scan_error` at
 `error` level).
@@ -89,10 +90,12 @@ finding in the channel `scan_error`, and the hook asks or denies like for any ot
 ## GitHub Action
 
 The repository includes a composite GitHub Action at [`action.yml`](action.yml) that installs
-`prompt-guard` into an isolated environment with `uv`, scans the selected paths, and optionally
-writes and uploads a SARIF 2.1.0 report to GitHub Code Scanning.
+`prompt-guard` from `uv.lock` into an isolated environment with `uv`, scans the selected paths,
+and optionally writes and uploads a SARIF 2.1.0 report to GitHub Code Scanning. It is available on
+`main` and ships from the next release (`v0.4.0`); `v0.3.0` does not contain `action.yml`.
 
-Pin the action to a full commit SHA (and pin `actions/checkout` by SHA):
+Pin the action to a full commit SHA (and pin `actions/checkout` by SHA). Private repositories may
+require GitHub Advanced Security to upload SARIF to Code Scanning:
 
 ```yaml
 permissions:
@@ -107,7 +110,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: lizhuofei-felix/prompt-guard@<full-commit-sha> # v0.3.0
+      - uses: lizhuofei-felix/prompt-guard@<full-commit-sha> # v0.4.0
         with:
           paths: "docs/ fixtures/"
           recursive: "true"
@@ -119,12 +122,13 @@ jobs:
 
 | Input | Default | Description |
 | --- | --- | --- |
-| `paths` | `.` | Space-separated file or directory paths to scan. |
-| `recursive` | `true` | Pass `--recursive` to descend into directories. |
-| `strict` | `true` | Pass `--strict` to exit `2` on HIGH, MEDIUM, SUSPECT, or unscannable files. |
-| `format` | `text` | Output format (`text`, `json`, or `sarif`). Forced to `sarif` when `upload-sarif` is `true`. |
+| `paths` | `.` | Space-separated file or directory paths to scan (passed after `--`). |
+| `recursive` | `true` | Pass `--recursive` to descend into directories (`"true"` or `"false"`). |
+| `exclude-dirs` | `.git,.venv,node_modules` | Comma- or space-separated directory names skipped during recursive scans (empty to scan all). |
+| `strict` | `true` | Pass `--strict` to exit `2` on HIGH, MEDIUM, SUSPECT, or unscannable files (`"true"` or `"false"`). |
+| `format` | `text` | Output format (`text`, `json`, or `sarif`). Forced to `sarif` when `upload-sarif` is `"true"`. |
 | `sarif-file` | `prompt-guard.sarif` | Output path for the generated SARIF file. |
-| `upload-sarif` | `false` | Upload the SARIF file via `github/codeql-action/upload-sarif` (pinned by SHA). |
+| `upload-sarif` | `false` | Upload the SARIF file via `github/codeql-action/upload-sarif` (pinned by SHA). Use lowercase `"true"` or `"false"`. |
 | `sarif-category` | `prompt-guard` | Category passed to `upload-sarif`. |
 | `python-version` | `3.12` | Managed Python version installed by `uv`. |
 

@@ -10,9 +10,13 @@ inputs:
     required: false
     default: "."
   recursive:
-    description: Descend into directories (-r/--recursive).
+    description: Descend into directories (-r/--recursive). Use lowercase "true" or "false".
     required: false
     default: "true"
+  exclude-dirs:
+    description: Comma- or space-separated directory names skipped during recursive scans (empty to scan all).
+    required: false
+    default: ".git,.venv,node_modules"
   strict:
     description: Exit with code 2 when high, medium, or suspect findings occur or a file cannot be scanned.
     required: false
@@ -26,7 +30,7 @@ inputs:
     required: false
     default: "prompt-guard.sarif"
   upload-sarif:
-    description: Upload SARIF results to GitHub Code Scanning (requires security-events write permission).
+    description: Upload SARIF results to GitHub Code Scanning (requires security-events write permission). Use lowercase "true" or "false".
     required: false
     default: "false"
   sarif-category:
@@ -52,7 +56,7 @@ runs:
     - name: Set up uv
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-    - name: Install prompt-guard with uv
+    - name: Install locked prompt-guard environment with uv
       id: install
       shell: bash
       env:
@@ -61,13 +65,13 @@ runs:
       run: |
         set -euo pipefail
         VENV_DIR="${RUNNER_TEMP}/prompt-guard-venv"
-        uv venv --managed-python --python "${INPUT_PYTHON_VERSION}" --clear "${VENV_DIR}"
+        rm -rf "${VENV_DIR}"
+        UV_PROJECT_ENVIRONMENT="${VENV_DIR}" uv sync --managed-python --python "${INPUT_PYTHON_VERSION}" --frozen --no-dev --project "${ACTION_PATH}"
         if [ -x "${VENV_DIR}/bin/python" ]; then
           VENV_PYTHON="${VENV_DIR}/bin/python"
         else
           VENV_PYTHON="${VENV_DIR}/Scripts/python.exe"
         fi
-        uv pip install --python "${VENV_PYTHON}" "${ACTION_PATH}"
         echo "venv-python=${VENV_PYTHON}" >> "${GITHUB_OUTPUT}"
 
     - name: Run prompt-guard scan
@@ -77,6 +81,7 @@ runs:
         VENV_PYTHON: ${{ steps.install.outputs.venv-python }}
         INPUT_PATHS: ${{ inputs.paths }}
         INPUT_RECURSIVE: ${{ inputs.recursive }}
+        INPUT_EXCLUDE_DIRS: ${{ inputs.exclude-dirs }}
         INPUT_STRICT: ${{ inputs.strict }}
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
@@ -84,6 +89,7 @@ runs:
       run: |
         "${VENV_PYTHON}" - <<'PY'
         import os
+        import re
         import shlex
         import subprocess
         import sys
@@ -105,10 +111,14 @@ runs:
         cmd = [os.environ["VENV_PYTHON"], "-m", "prompt_guard", "scan"]
         if os.environ["INPUT_RECURSIVE"].strip().lower() == "true":
             cmd.append("--recursive")
+        for dirname in re.split(r"[\s,]+", os.environ["INPUT_EXCLUDE_DIRS"].strip()):
+            if dirname:
+                cmd.extend(["--exclude-dir", dirname])
         if os.environ["INPUT_STRICT"].strip().lower() == "true":
             cmd.append("--strict")
         if fmt in {"json", "sarif"}:
             cmd.extend(["--format", fmt])
+        cmd.append("--")
         cmd.extend(paths)
 
         sarif_out = ""
@@ -131,7 +141,7 @@ runs:
         PY
 
     - name: Upload SARIF to GitHub Code Scanning
-      if: inputs.upload-sarif == 'true'
+      if: inputs.upload-sarif == 'true' || inputs.upload-sarif == 'True' || inputs.upload-sarif == 'TRUE'
       uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
         sarif_file: ${{ steps.scan.outputs.sarif-file }}
@@ -141,4 +151,9 @@ runs:
       shell: bash
       env:
         SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
-      run: exit "${SCAN_EXIT_CODE}"
+      run: |
+        if [ -z "${SCAN_EXIT_CODE:-}" ]; then
+          echo "::error::prompt-guard scan did not produce an exit-code output." >&2
+          exit 1
+        fi
+        exit "${SCAN_EXIT_CODE}"
