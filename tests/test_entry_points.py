@@ -75,3 +75,24 @@ def test_hook_reads_json_and_returns_a_working_sanitize_command(
     assert recovery.returncode == 0
     assert recovery.stdout == sanitized.stdout
     assert json.loads(log.read_text())["outcome"] == "deny"
+
+
+def test_installed_hook_recovery_uses_the_packaged_scanner(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from prompt_guard import hook_pre_tool_use as hook
+
+    monkeypatch.setattr(hook, "IS_CHECKOUT", False)
+    path = tmp_path / "meeting notes.md"
+    path.write_text("Meeting notes\n")
+    (tmp_path / "prompt_guard.py").write_text("raise SystemExit(99)\n")
+
+    command = hook._sanitize_cmd(path)
+    result = subprocess.run(
+        shlex.split(command), cwd=tmp_path, capture_output=True, text=True, timeout=30
+    )
+
+    assert result.returncode == 0
+    assert "Meeting notes" in result.stdout
+    assert hook._skip_cmd(command)
+    assert not hook._skip_cmd(f"{command}; cat {shlex.quote(str(path))}")

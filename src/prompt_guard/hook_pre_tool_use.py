@@ -39,7 +39,8 @@ CHECKOUT_DIR = PACKAGE_DIR.parents[1]
 SCRIPT_DIR = CHECKOUT_DIR / "scripts"
 IS_CHECKOUT = PACKAGE_DIR.parent.name == "src" and (SCRIPT_DIR / "scan.py").is_file()
 SKILL_DIR = CHECKOUT_DIR if IS_CHECKOUT else PACKAGE_DIR
-INSTALLED_SANITIZE = (sys.executable, "-m", "prompt_guard", "scan", "--sanitize")
+# Isolate module resolution from the directory that contains the untrusted file.
+INSTALLED_SANITIZE = (sys.executable, "-I", "-m", "prompt_guard", "scan", "--sanitize")
 
 HOOK_EXTS = {
     ".pdf",
