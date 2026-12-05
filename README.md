@@ -81,6 +81,53 @@ command line that prints `[ERROR] Failed to scan ...` (the exit code stays 0 unl
 `--strict`, which exits with `2`); with `--json` the file is listed under `unscannable`; in the hook the file becomes a HIGH
 finding in the channel `scan_error`, and the hook asks or denies like for any other HIGH finding.
 
+## GitHub Action
+
+The repository includes a composite GitHub Action at [`action.yml`](action.yml) that installs
+`prompt-guard` into an isolated environment with `uv`, scans the selected paths, and optionally
+writes and uploads a SARIF 2.1.0 report to GitHub Code Scanning.
+
+Pin the action to a full commit SHA (and pin `actions/checkout` by SHA):
+
+```yaml
+permissions:
+  contents: read
+  security-events: write # required only when upload-sarif is "true"
+
+jobs:
+  prompt-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: lizhuofei-felix/prompt-guard@<full-commit-sha> # v0.3.0
+        with:
+          paths: "docs/ fixtures/"
+          recursive: "true"
+          strict: "true"
+          format: sarif
+          sarif-file: prompt-guard.sarif
+          upload-sarif: "true"
+```
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `paths` | `.` | Space-separated file or directory paths to scan. |
+| `recursive` | `true` | Pass `--recursive` to descend into directories. |
+| `strict` | `true` | Pass `--strict` to exit `2` on HIGH, MEDIUM, SUSPECT, or unscannable files. |
+| `format` | `text` | Output format (`text`, `json`, or `sarif`). Forced to `sarif` when `upload-sarif` is `true`. |
+| `sarif-file` | `prompt-guard.sarif` | Output path for the generated SARIF file. |
+| `upload-sarif` | `false` | Upload the SARIF file via `github/codeql-action/upload-sarif` (pinned by SHA). |
+| `sarif-category` | `prompt-guard` | Category passed to `upload-sarif`. |
+| `python-version` | `3.12` | Managed Python version installed by `uv`. |
+
+Outputs: `exit-code` (scan process exit code) and `sarif-file` (path written when SARIF is generated).
+When `upload-sarif` is `"true"`, the action uploads the SARIF report before enforcing a non-zero
+`--strict` exit code. See [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml) for a
+workflow that exercises the action against generated clean and intentional sample fixtures.
+
 ## The hook
 
 `prompt-guard hook` reads a JSON event from standard input, scans the files the event refers to

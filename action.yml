@@ -1,0 +1,144 @@
+name: Prompt Guard
+description: Scan files for hidden text, obfuscated payloads, and prompt injection using prompt-guard.
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  paths:
+    description: Space-separated file or directory paths to scan.
+    required: false
+    default: "."
+  recursive:
+    description: Descend into directories (-r/--recursive).
+    required: false
+    default: "true"
+  strict:
+    description: Exit with code 2 when high, medium, or suspect findings occur or a file cannot be scanned.
+    required: false
+    default: "true"
+  format:
+    description: Output format (text, json, or sarif).
+    required: false
+    default: "text"
+  sarif-file:
+    description: Output path for the SARIF file when format is sarif or upload-sarif is true.
+    required: false
+    default: "prompt-guard.sarif"
+  upload-sarif:
+    description: Upload SARIF results to GitHub Code Scanning (requires security-events write permission).
+    required: false
+    default: "false"
+  sarif-category:
+    description: Category passed to github/codeql-action/upload-sarif.
+    required: false
+    default: "prompt-guard"
+  python-version:
+    description: Managed Python version to install with uv.
+    required: false
+    default: "3.12"
+
+outputs:
+  exit-code:
+    description: Exit code returned by prompt-guard scan.
+    value: ${{ steps.scan.outputs.exit-code }}
+  sarif-file:
+    description: Path to the generated SARIF file, or empty if SARIF was not generated.
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+    - name: Install prompt-guard with uv
+      id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        set -euo pipefail
+        VENV_DIR="${RUNNER_TEMP}/prompt-guard-venv"
+        uv venv --managed-python --python "${INPUT_PYTHON_VERSION}" --clear "${VENV_DIR}"
+        if [ -x "${VENV_DIR}/bin/python" ]; then
+          VENV_PYTHON="${VENV_DIR}/bin/python"
+        else
+          VENV_PYTHON="${VENV_DIR}/Scripts/python.exe"
+        fi
+        uv pip install --python "${VENV_PYTHON}" "${ACTION_PATH}"
+        echo "venv-python=${VENV_PYTHON}" >> "${GITHUB_OUTPUT}"
+
+    - name: Run prompt-guard scan
+      id: scan
+      shell: bash
+      env:
+        VENV_PYTHON: ${{ steps.install.outputs.venv-python }}
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_RECURSIVE: ${{ inputs.recursive }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+      run: |
+        "${VENV_PYTHON}" - <<'PY'
+        import os
+        import shlex
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        fmt = os.environ["INPUT_FORMAT"].strip().lower()
+        upload_sarif = os.environ["INPUT_UPLOAD_SARIF"].strip().lower() == "true"
+        if upload_sarif:
+            fmt = "sarif"
+        if fmt not in {"text", "json", "sarif"}:
+            print(f"[ERROR] Unsupported format: {fmt}", file=sys.stderr)
+            sys.exit(2)
+
+        paths = shlex.split(os.environ["INPUT_PATHS"])
+        if not paths:
+            print("[ERROR] No paths provided to scan.", file=sys.stderr)
+            sys.exit(2)
+
+        cmd = [os.environ["VENV_PYTHON"], "-m", "prompt_guard", "scan"]
+        if os.environ["INPUT_RECURSIVE"].strip().lower() == "true":
+            cmd.append("--recursive")
+        if os.environ["INPUT_STRICT"].strip().lower() == "true":
+            cmd.append("--strict")
+        if fmt in {"json", "sarif"}:
+            cmd.extend(["--format", fmt])
+        cmd.extend(paths)
+
+        sarif_out = ""
+        if fmt == "sarif":
+            proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+            if proc.stderr:
+                print(proc.stderr, end="", file=sys.stderr)
+            sarif_path = Path(os.environ["INPUT_SARIF_FILE"])
+            sarif_path.parent.mkdir(parents=True, exist_ok=True)
+            sarif_path.write_text(proc.stdout, encoding="utf-8")
+            sarif_out = str(sarif_path)
+            print(f"Wrote SARIF report to {sarif_path}")
+        else:
+            proc = subprocess.run(cmd, check=False)
+
+        gh_out = Path(os.environ["GITHUB_OUTPUT"])
+        with gh_out.open("a", encoding="utf-8") as fh:
+            fh.write(f"exit-code={proc.returncode}\n")
+            fh.write(f"sarif-file={sarif_out}\n")
+        PY
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ inputs.sarif-category }}
+
+    - name: Enforce scan exit code
+      shell: bash
+      env:
+        SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "${SCAN_EXIT_CODE}"

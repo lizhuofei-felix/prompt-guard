@@ -1,0 +1,113 @@
+name: Dogfood Action
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dogfood:
+    name: Dogfood composite action on generated fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Generate clean and intentional sample fixtures
+        shell: bash
+        env:
+          CLEAN_DIR: ${{ runner.temp }}/dogfood-clean
+          SAMPLE_DIR: ${{ runner.temp }}/dogfood-samples
+        run: |
+          set -euo pipefail
+          uv sync --managed-python --frozen
+          uv run --managed-python --frozen python - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "tests")
+          import other_fixtures
+          import pdf_fixtures
+
+          clean_dir = Path(os.environ["CLEAN_DIR"])
+          sample_dir = Path(os.environ["SAMPLE_DIR"])
+          clean_dir.mkdir(parents=True, exist_ok=True)
+          sample_dir.mkdir(parents=True, exist_ok=True)
+
+          for name in ("clean_plain", "clean_white_on_dark_rect", "clean_size_above_threshold"):
+              (clean_dir / f"{name}.pdf").write_bytes(pdf_fixtures.CASES[name]())
+          for name in ("docx_clean", "pptx_clean", "xlsx_clean", "html_clean", "svg_clean", "md_clean", "png_clean", "jpg_clean"):
+              fname, data = other_fixtures.CASES[name]
+              (clean_dir / f"{name}__{fname}").write_bytes(data)
+
+          for name in ("white_text_prose", "tiny_text_1pt_prose", "layer_off_hidden_text_prose"):
+              (sample_dir / f"{name}.pdf").write_bytes(pdf_fixtures.CASES[name]())
+          for name in (
+              "docx_vanish_run",
+              "pptx_hidden_slide",
+              "xlsx_hidden_sheet",
+              "html_display_none",
+              "svg_off_canvas_text",
+              "md_html_comment",
+              "md_unicode_tags",
+              "png_text_chunk_injection",
+          ):
+              fname, data = other_fixtures.CASES[name]
+              (sample_dir / f"{name}__{fname}").write_bytes(data)
+          PY
+
+      - name: Scan clean generated fixtures with strict mode
+        id: clean-scan
+        uses: ./
+        with:
+          paths: ${{ runner.temp }}/dogfood-clean
+          recursive: "true"
+          strict: "true"
+          format: sarif
+          sarif-file: ${{ runner.temp }}/clean.sarif
+          upload-sarif: "false"
+
+      - name: Scan intentional sample fixtures without failing workflow
+        id: sample-scan
+        uses: ./
+        with:
+          paths: ${{ runner.temp }}/dogfood-samples
+          recursive: "true"
+          strict: "false"
+          format: sarif
+          sarif-file: ${{ runner.temp }}/samples.sarif
+          upload-sarif: "false"
+
+      - name: Verify generated SARIF outputs
+        shell: bash
+        env:
+          CLEAN_SARIF: ${{ steps.clean-scan.outputs.sarif-file }}
+          SAMPLE_SARIF: ${{ steps.sample-scan.outputs.sarif-file }}
+          CLEAN_EXIT: ${{ steps.clean-scan.outputs.exit-code }}
+          SAMPLE_EXIT: ${{ steps.sample-scan.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          uv run --managed-python --frozen python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          assert os.environ["CLEAN_EXIT"] == "0"
+          assert os.environ["SAMPLE_EXIT"] == "0"
+
+          clean = json.loads(Path(os.environ["CLEAN_SARIF"]).read_text(encoding="utf-8"))
+          assert clean["version"] == "2.1.0"
+          assert clean["runs"][0]["results"] == []
+
+          samples = json.loads(Path(os.environ["SAMPLE_SARIF"]).read_text(encoding="utf-8"))
+          assert samples["version"] == "2.1.0"
+          results = samples["runs"][0]["results"]
+          assert len(results) >= 11, f"Expected findings for all 11 intentional samples, got {len(results)}"
+          assert any(r["level"] == "error" for r in results)
+          PY
