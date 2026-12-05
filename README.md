@@ -39,9 +39,9 @@ uv sync --managed-python --frozen
 uv run --managed-python --frozen prompt-guard --help
 ```
 
-If the checkout already exists, run `uv run --project "<checkout>" --frozen prompt-guard scan "document.pdf"`
+If the checkout already exists, run `uv run --managed-python --project "<checkout>" --frozen prompt-guard scan "document.pdf"`
 from any directory. The legacy commands `scripts/scan.py` and `scripts/hook_pre_tool_use.py` still
-work with `uv run --project "<checkout>" --frozen python "<checkout>/scripts/<script>.py"`.
+work with `uv run --managed-python --project "<checkout>" --frozen python "<checkout>/scripts/<script>.py"`.
 
 ## Scan files
 
@@ -311,7 +311,7 @@ The project is licensed under the [MIT License](LICENSE).
 
 ## False positives on real documents
 
-Measured on 2026-12-05 with scanner commit `20842f6`. Corpus: 446 documents from the maintainer's own course, study and downloaded files. Fixed seed 20261205; up to 60 files per format, one folder at a time round-robin, deduplicated by content hash. Left out: files over 100 MB, names that suggest private or financial content, agent files and this project's own test files. Candidates found / sampled: pdf 410/60, docx 262/60, pptx 0/0, xlsx 26/26, html 186/60, md 1012/60, txt 100/60, svg 244/60, png+jpg 862/60. Each file counts once, under its highest severity. Only counts were kept; no file names or text.
+Measured on 2026-12-05 with scanner commit `82ac330`. Corpus: 446 documents from the maintainer's own course, study and downloaded files. Fixed seed 20261205; up to 60 files per format, one folder at a time round-robin, deduplicated by content hash. Left out: files over 100 MB, names that suggest private or financial content, agent files and this project's own test files. Candidates found / sampled: pdf 410/60, docx 262/60, pptx 0/0, xlsx 26/26, html 186/60, md 1012/60, txt 100/60, svg 244/60, png+jpg 862/60. Each file counts once, under its highest severity. Only counts were kept; no file names or text.
 
 | Format | Files | Clean | LOW | SUSPECT | MEDIUM | HIGH | False positive among flagged |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -342,7 +342,7 @@ Causes of the 44 false positives (one cause per file):
 
 Re-measured on HTML and DOCX (60 files each) after tightening, with `HIGH` false positives before vs after:
 
-- **Same seed (`20261205`, optimistic — rules were designed on it):** rebuilt candidate pools (203 HTML, 282 DOCX) gave HTML `12 -> 3` HIGH of 60 (`3` remaining: saved web-app `display:none`/`opacity:0` blocks without visible toggle controls) and DOCX `1 -> 0` HIGH of 60 (`2 -> 0` MEDIUM). Rebuilt baseline counts differed slightly from the `20842f6` run above (13 and 4 HIGH).
+- **Same seed (`20261205`, optimistic — rules were designed on it):** rebuilt candidate pools (203 HTML, 282 DOCX) gave HTML `12 -> 3` HIGH of 60 (`3` remaining: saved web-app `display:none`/`opacity:0` blocks without visible toggle controls) and DOCX `1 -> 0` HIGH of 60 (`2 -> 0` MEDIUM). Rebuilt baseline counts differed slightly from the `82ac330` run above (13 and 4 HIGH).
 - **Out of sample (seed `20261206`, excluding first sample):** HTML `3 -> 1` HIGH of 60 (1 remaining: saved web-app `display:none` blocks); DOCX `3 -> 3` HIGH of 60 (1 unscannable OLE2 `.doc`-format file + 2 files with 2–4 boundary `U+200B` characters). All HIGH and MEDIUM findings in both sets were triaged as false positives (0 true positives).
 
 Changed rules (injection phrases and AI-instruction wording stay HIGH in every case):

@@ -13,7 +13,7 @@ disable-model-invocation: false
 # Prompt guard
 
 Deterministic boundary checks against indirect prompt injection and MCP tool poisoning.
-The scanner makes no network calls. A tool-call hook can run it automatically on document, image and text files before a read tool or a document-reading shell command completes, on Claude Code, Codex, Cursor and Antigravity (see `README.md` in this folder for installing it).
+The scanner makes no network calls. A tool-call hook can run it automatically on document, image and text files before a read tool or a document-reading shell command completes, on Claude Code, Codex, Cursor and Antigravity. See the [project README installation instructions](https://github.com/lizhuofei-felix/prompt-guard#install).
 
 ## 1. Supported formats and checks
 
@@ -26,7 +26,7 @@ uvx --from 'git+https://github.com/lizhuofei-felix/prompt-guard.git' prompt-guar
 If a local project checkout is available, use its locked dependencies:
 
 ```bash
-uv run --project "<checkout>" --frozen prompt-guard scan "<path>"
+uv run --managed-python --project "<checkout>" --frozen prompt-guard scan "<path>"
 ```
 
 Pass `-r` for directories, `--json` for machine-readable output, or `--strict` to exit with code `2` on high, medium or suspect findings or when a file cannot be scanned (also with `--sanitize`). Without `--strict` the exit code stays `0` for an unscannable file; the report then ends with an `[ERROR] N of M file(s) could not be scanned` line instead of `[CLEAN]`, and `--json` lists such files under `unscannable`.
@@ -98,7 +98,7 @@ Use it to inspect raw tool descriptions for hidden instructions aimed at the ass
 
 ## 4. Commands, network and file access
 
-- The skill runs `uvx --from <git-url> prompt-guard scan` or the checkout's `uv run --project
+- The skill runs `uvx --from <git-url> prompt-guard scan` or the checkout's `uv run --managed-python --project
   <checkout> --frozen prompt-guard scan`. The scanner reads the specified files and directories.
   Findings and sanitized text go to standard output, and scan errors go to standard error. The
   scanner writes no files and opens no network connections.
