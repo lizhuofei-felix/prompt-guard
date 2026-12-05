@@ -1,5 +1,9 @@
 # prompt-guard
 
+[![CI](https://github.com/lizhuofei-felix/prompt-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/lizhuofei-felix/prompt-guard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python >=3.12](https://img.shields.io/badge/Python-%3E%3D3.12-blue.svg)](pyproject.toml)
+
 Prompt Guard scans files before an AI agent reads them. It reports hidden text, obfuscated text
 and prompt-injection phrases in PDF, DOCX, PPTX, XLSX, HTML, SVG, image, Markdown and plain-text
 files. It also provides a visible-text extraction mode and a tool-call hook for Claude Code,
@@ -10,9 +14,10 @@ Image pixels, unknown phrasing and paths assembled dynamically by code are outsi
 
 ## Install
 
-Python 3.12 or newer is required. Run a scan on demand from the project's Git URL with uv:
+Python 3.12 or newer is required. Run on demand from the project's Git URL with uv:
 
 ```bash
+uvx --from git+https://github.com/lizhuofei-felix/prompt-guard prompt-guard --help
 uvx --from 'git+https://github.com/lizhuofei-felix/prompt-guard.git' prompt-guard scan "document.pdf"
 ```
 
@@ -354,6 +359,13 @@ binary parser or general archive scanner. Pattern matching can miss unfamiliar w
 legitimate content. The hook can extract literal paths and expand ordinary globs or environment
 variables. It cannot resolve a path generated dynamically by a script. See the format-specific
 limits in [SKILL.md](SKILL.md).
+
+## Documentation and contributing
+
+- [Documentation index](docs/README.md)
+- [Synthetic evaluation benchmark](docs/EVALUATION.md) (see also `scripts/evaluate.py`)
+- [Releasing and PyPI Trusted Publishing notes](docs/RELEASING.md)
+- [Contributing](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Security and license
 

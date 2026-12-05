@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a scanner or hook bug (do not submit security bypasses or real documents here).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug!
+        - For **security bypasses or parser crashes/DoS**, please report privately via [GitHub Security Advisories](https://github.com/lizhuofei-felix/prompt-guard/security/advisories/new) instead of opening a public issue.
+        - **Never attach real, personal, or proprietary documents, paths, or credentials.** Use a minimal synthetic reproduction.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit SHA
+      description: Output of `git rev-parse --short HEAD` or installed package version.
+      placeholder: e.g. 0.3.0 / 3f672dd
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and Python version
+      placeholder: e.g. macOS 15.3 / Python 3.12.14 / uv 0.9.x
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and flags
+      description: Exact command invoked (redact any sensitive local paths).
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs actual behavior
+      description: What happened and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal synthetic reproduction
+      description: Small script or synthetic snippet that reproduces the issue without real documents.
+      render: python
+    validations:
+      required: true

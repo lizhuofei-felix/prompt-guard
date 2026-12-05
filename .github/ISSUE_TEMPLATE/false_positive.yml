@@ -1,0 +1,53 @@
+name: False Positive Report
+description: Report a benign pattern or document structure incorrectly flagged by prompt-guard.
+title: "[False Positive]: "
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do NOT attach or paste real, personal, confidential, or proprietary documents.**
+        Please reduce the issue to a minimal **synthetic** example (or describe the HTML/XML/PDF structure abstractly) containing no private text, filenames, or credentials.
+  - type: checkboxes
+    id: no-real-docs
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm this report contains only synthetic or anonymized examples and no real documents or private data.
+          required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: File format
+      options:
+        - PDF (.pdf)
+        - HTML / XHTML (.html, .htm, .xhtml)
+        - Word (.docx)
+        - PowerPoint (.pptx)
+        - Excel (.xlsx)
+        - SVG (.svg)
+        - Markdown / Text / Code (.md, .txt, .tex, .rtf, .eml, etc.)
+        - Image (.png, .jpg, .webp, .gif, .tiff)
+    validations:
+      required: true
+  - type: input
+    id: channel-severity
+    attributes:
+      label: Reported channel and severity
+      placeholder: e.g. html_css_hidden (HIGH) or injection_pattern (SUSPECT)
+    validations:
+      required: true
+  - type: textarea
+    id: synthetic-repro
+    attributes:
+      label: Minimal synthetic reproduction
+      description: Small generated snippet or script that triggers the false positive without real document contents.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Why this pattern is benign
+      description: Explain why the element, styling, or phrasing is expected in ordinary documents.
+    validations:
+      required: false
