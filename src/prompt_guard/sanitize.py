@@ -18,9 +18,9 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup, Comment
 
-from limits import open_zip, read_text, zread
-from pdf_extract import load_pdf
-from scan import (
+from .limits import open_zip, read_text, zread
+from .pdf_extract import load_pdf
+from .scan import (
     A_NS,
     CONTROL_CHARS,
     IMAGE_EXTS,

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from conftest import ROOT
 
-import scan
+from prompt_guard import scan
 from test_cli_strict import run_args
 from test_hook import read_payload, run_hook
 

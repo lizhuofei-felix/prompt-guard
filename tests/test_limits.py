@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 from conftest import ROOT
 
-import limits
-import sanitize
-import scan
-from limits import ResourceLimitError
+from prompt_guard import limits
+from prompt_guard import sanitize
+from prompt_guard import scan
+from prompt_guard.limits import ResourceLimitError
 from other_fixtures import CASES, _png
 from pdf_fixtures import CASES as PDF_CASES
 

@@ -24,7 +24,6 @@ import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from limits import check_file_size
 from pdfminer.converter import PDFPageAggregator
 from pdfminer.layout import LAParams, LTAnno, LTChar, LTContainer, LTTextLine
 from pdfminer.pdfinterp import PDFGraphicState, PDFPageInterpreter, PDFResourceManager
@@ -35,6 +34,8 @@ from pdfminer.psparser import literal_name
 from pdfminer.utils import apply_matrix_pt, mult_matrix
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
+
+from .limits import check_file_size
 
 for _name in ("pdfminer", "pypdf"):
     logging.getLogger(_name).setLevel(logging.ERROR)  # the parsers log every repair they make; the scan result is what matters

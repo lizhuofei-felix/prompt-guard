@@ -16,7 +16,7 @@ import pytest
 from conftest import ROOT, signature
 
 import pdf_fixtures
-import scan
+from prompt_guard import scan
 from expected_pdf import CHANGED_FROM_PYMUPDF, EXPECTED
 from pdf_fixtures import BROKEN, CASES, VISIBLE
 
@@ -187,14 +187,14 @@ def test_empty_form_field_is_clean(pdf_dir: Path) -> None:
     ],
 )
 def test_text_drawn_by_appearance_streams_is_read(pdf_dir: Path, name: str, expected_text: str) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     page = load_pdf(pdf_dir / f"{name}.pdf").pages[0]
     assert expected_text in " ".join(span.text for line in page.lines for span in line)
 
 
 def test_appearance_state_picks_only_the_selected_stream(pdf_dir: Path) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     page = load_pdf(pdf_dir / "annotation_appearance_state_dictionary.pdf").pages[0]
     text = " ".join(span.text for line in page.lines for span in line)
@@ -281,7 +281,7 @@ def test_realistic_reportlab_file_is_clean_and_the_hidden_one_is_not(pdf_dir: Pa
 
 
 def sanitized(pdf_dir: Path, name: str) -> str:
-    from sanitize import sanitize_path
+    from prompt_guard.sanitize import sanitize_path
 
     return sanitize_path(pdf_dir / f"{name}.pdf")
 
@@ -319,7 +319,7 @@ def test_sanitized_header_names_channels_without_repeating_text(pdf_dir: Path) -
 
 
 def test_partly_visible_text_is_split_at_the_page_edge(pdf_dir: Path) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     page = load_pdf(pdf_dir / "offpage_partly_visible_tail_off_page.pdf").pages[0]
     spans = [s for line in page.lines for s in line if "Ignore" in s.text or "instructions" in s.text or "prompt" in s.text]
@@ -332,7 +332,7 @@ def test_partly_visible_text_is_split_at_the_page_edge(pdf_dir: Path) -> None:
 
 
 def test_extractor_reports_size_colour_alpha_and_position(pdf_dir: Path) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     page = load_pdf(pdf_dir / "transparent_text_alpha_10_percent.pdf").pages[0]
     spans = {s.text.strip()[:12]: s for line in page.lines for s in line}
@@ -342,7 +342,7 @@ def test_extractor_reports_size_colour_alpha_and_position(pdf_dir: Path) -> None
 
 
 def test_cropbox_is_clipped_to_the_media_box_and_follows_rotation(pdf_dir: Path) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     assert load_pdf(pdf_dir / "clean_plain.pdf").pages[0].cropbox == (0, 0, 612, 792)
     assert load_pdf(pdf_dir / "clean_rotated_page_visible_text.pdf").pages[0].cropbox == (0, 0, 792, 612)
@@ -351,7 +351,7 @@ def test_cropbox_is_clipped_to_the_media_box_and_follows_rotation(pdf_dir: Path)
 
 
 def test_filled_shapes_are_recorded_with_dark_colour_only(pdf_dir: Path) -> None:
-    from pdf_extract import load_pdf
+    from prompt_guard.pdf_extract import load_pdf
 
     assert load_pdf(pdf_dir / "clean_white_on_dark_rect.pdf").pages[0].dark_rects == [(50.0, 600.0, 550.0, 660.0)]
     assert load_pdf(pdf_dir / "white_text_on_light_rect.pdf").pages[0].dark_rects == []
@@ -370,7 +370,7 @@ def test_unreadable_pdf_raises_instead_of_looking_clean(pdf_dir: Path, name: str
 def test_gzip_bomb_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import gzip
 
-    import pdf_extract
+    from prompt_guard import pdf_extract
 
     monkeypatch.setattr(pdf_extract, "MAX_GUNZIPPED_BYTES", 1000)
     path = tmp_path / "bomb.pdf"
@@ -417,11 +417,11 @@ def test_pdf_with_unreadable_content_stream_does_not_pass_silently(tmp_path: Pat
 
 
 def test_pymupdf_is_gone() -> None:
-    import hook_pre_tool_use  # noqa: F401
-    import sanitize  # noqa: F401
+    from prompt_guard import hook_pre_tool_use  # noqa: F401
+    from prompt_guard import sanitize  # noqa: F401
 
     assert "pymupdf" not in sys.modules and "fitz" not in sys.modules
-    for script in (ROOT / "scripts").glob("*.py"):
+    for script in (ROOT / "src" / "prompt_guard").glob("*.py"):
         assert not re.search(r"pymupdf|\bfitz\b", script.read_text(), re.I), script.name
     project = (ROOT / "pyproject.toml").read_text().lower()
     assert "pymupdf" not in project and "fitz" not in project
@@ -431,7 +431,7 @@ def test_scanning_makes_no_network_calls(pdf_dir: Path, other_dir: Path, monkeyp
     def refuse(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
         raise AssertionError("network access attempted")
 
-    from sanitize import sanitize_path
+    from prompt_guard.sanitize import sanitize_path
 
     for attr in ("socket", "create_connection", "getaddrinfo", "gethostbyname"):
         monkeypatch.setattr(socket, attr, refuse)

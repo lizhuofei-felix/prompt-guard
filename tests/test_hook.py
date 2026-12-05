@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from conftest import ROOT
 
-import hook_pre_tool_use as hook
+from prompt_guard import hook_pre_tool_use as hook
 import pdf_fixtures
 from pdf_fixtures import PROSE
 

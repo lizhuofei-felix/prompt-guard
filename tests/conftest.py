@@ -1,19 +1,15 @@
-"""Shared fixtures. The scanner modules live in ../scripts, the fixture builders next to this file."""
+"""Shared fixtures. The fixture builders live next to this file."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
-for entry in (ROOT / "scripts", ROOT / "tests"):
-    if str(entry) not in sys.path:
-        sys.path.insert(0, str(entry))
+import other_fixtures
+import pdf_fixtures
 
-import other_fixtures  # noqa: E402
-import pdf_fixtures  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture(scope="session")
