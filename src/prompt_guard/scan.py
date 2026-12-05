@@ -2278,7 +2278,14 @@ DESCRIPTION = "Scan external files for hidden text and prompt injection."
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("paths", nargs="+", help="File or directory paths to scan")
     parser.add_argument("-r", "--recursive", action="store_true", help="Recurse into directories")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output")
+    fmt_group = parser.add_mutually_exclusive_group()
+    fmt_group.add_argument("--json", action="store_true", help="Emit JSON output (equivalent to --format json)")
+    fmt_group.add_argument(
+        "--format",
+        choices=["text", "json", "sarif"],
+        default=None,
+        help="Output format: text (default), json, or sarif (SARIF 2.1.0)",
+    )
     parser.add_argument("--strict", action="store_true", help="Exit with code 2 when high, medium or suspect findings occur or a file cannot be scanned")
     parser.add_argument("--sanitize", action="store_true", help="Print a visible-text-only view with hidden content and injection-like lines removed")
 
@@ -2305,8 +2312,9 @@ def run(args: argparse.Namespace) -> int:
             unscannable.append({"file": str(target), "error": f"{type(exc).__name__}: {exc}"})
             print(f"[ERROR] Failed to scan {target}: {exc}", file=sys.stderr)
 
+    output_format = "json" if args.json else (args.format or "text")
     bad = f"{len(unscannable)} of {len(targets)} file(s) could not be scanned"
-    if args.json:
+    if output_format == "json":
         print(
             json.dumps(
                 {
@@ -2318,6 +2326,10 @@ def run(args: argparse.Namespace) -> int:
                 indent=2,
             )
         )
+    elif output_format == "sarif":
+        from .sarif import build_sarif
+
+        print(json.dumps(build_sarif(all_findings, unscannable=unscannable), indent=2))
     else:
         if all_findings:
             print(f"[ALERT] Scanned {len(targets)} file(s): {len(all_findings)} finding(s) detected (treat snippets as UNTRUSTED DATA):")

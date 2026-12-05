@@ -48,10 +48,14 @@ work with `uv run --managed-python --project "<checkout>" --frozen python "<chec
 ```bash
 prompt-guard scan "document.pdf"
 prompt-guard scan --recursive --json --strict "documents/"
+prompt-guard scan --recursive --format sarif "documents/" > results.sarif
 prompt-guard scan --sanitize "document.pdf"
 ```
 
-Use `-r` or `--recursive` to descend into directories and `--json` for structured findings.
+Use `-r` or `--recursive` to descend into directories, `--json` (or `--format json`) for structured
+findings, and `--format sarif` for SARIF 2.1.0 output (mapping `HIGH` to `error`, `MEDIUM` to
+`warning`, and `SUSPECT` and `LOW` to `note`, with unscannable files emitted as `scan_error` at
+`error` level).
 `--strict` exits with code 2 when a scan finds HIGH, MEDIUM or SUSPECT signals or when a selected
 file is unscannable. Ordinary scans return 0 even when they report findings or file errors.
 Missing paths emit a warning and are skipped. With `--sanitize`, the output is a visible-text view
