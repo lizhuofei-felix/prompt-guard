@@ -5,10 +5,11 @@
 Pushing a version tag matching `v*` (for example `v0.4.0`) triggers
 [`.github/workflows/release.yml`](../.github/workflows/release.yml), which:
 
-1. Installs locked dependencies (`uv sync --managed-python --frozen`) and runs the full test suite.
-2. Builds the source distribution (`.tar.gz`) and wheel (`.whl`) with `uv build --managed-python`.
-3. Installs the built wheel into a clean virtual environment and checks `prompt-guard --help`.
-4. Creates a GitHub Release for the tag and attaches both distributions in `dist/`.
+1. Verifies that the pushed tag matches `v<project.version>` in [`pyproject.toml`](../pyproject.toml) and that the tagged commit is reachable on `origin/main`.
+2. Installs locked dependencies (`uv sync --managed-python --frozen`) and runs the full test suite.
+3. Builds the source distribution (`.tar.gz`) and wheel (`.whl`) with `uv build --managed-python`.
+4. Installs the built wheel into a clean virtual environment and checks `prompt-guard --help`.
+5. Creates a GitHub Release for the tag and attaches both distributions in `dist/`.
 
 Before tagging a release:
 

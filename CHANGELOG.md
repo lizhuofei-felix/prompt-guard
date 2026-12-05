@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add SARIF 2.1.0 output (`prompt-guard scan --format sarif`) mapping `HIGH` to `error`, `MEDIUM` to `warning`, and `SUSPECT`/`LOW` to `note`, with `security-severity` scores and offline OASIS schema validation in tests.
+- Add `--exclude-dir` for recursive directory scans and a SHA-pinned composite GitHub Action (`action.yml`) with lockfile-based installation (`uv sync --frozen --no-dev`), default exclusions (`.git`, `.venv`, `node_modules`), optional SARIF upload, and a dogfooding workflow.
+- Add a reproducible synthetic evaluation benchmark (`scripts/evaluate.py`, `docs/EVALUATION.md`) covering original and paraphrased payload sets plus quoted-injection and multilingual benign cases, guarded by two-sided baseline and doc-sync tests.
+- Add project hygiene files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue and PR templates, `CODEOWNERS`, `dependabot.yml`), `docs/` documentation index, a tag-triggered GitHub Release workflow (`.github/workflows/release.yml`), and README badges.
+
 ## 0.3.0 - 2026-12-06
 
 - Package the scanner and four-host hook as `prompt-guard scan` and `prompt-guard hook` in an installable wheel and source distribution.

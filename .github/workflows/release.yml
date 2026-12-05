@@ -15,14 +15,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Run test suite
+      - name: Verify tag matches pyproject.toml and is on main
+        shell: bash
         run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
           uv sync --managed-python --frozen
-          uv run --managed-python --frozen pytest -q
+          uv run --managed-python --frozen python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          expected_tag = f"v{version}"
+          actual_tag = os.environ["GITHUB_REF_NAME"]
+          if actual_tag != expected_tag:
+              raise SystemExit(f"Tag {actual_tag!r} does not match pyproject.toml version {expected_tag!r}")
+          PY
+
+      - name: Run test suite
+        run: uv run --managed-python --frozen pytest -q
 
       - name: Build sdist and wheel
         run: uv build --managed-python
