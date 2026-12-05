@@ -22,6 +22,19 @@ SEVERITY_TO_LEVEL: dict[str, str] = {
     "low": "note",
 }
 
+SEVERITY_TO_SCORE: dict[str, str] = {
+    "high": "8.0",
+    "medium": "5.0",
+    "suspect": "3.0",
+    "low": "3.0",
+}
+
+_LEVEL_RANK: dict[str, int] = {
+    "note": 1,
+    "warning": 2,
+    "error": 3,
+}
+
 _LINE_SUFFIX_RE = re.compile(r":line\s+(\d+)\s*$")
 
 
@@ -33,18 +46,20 @@ def _tool_version() -> str:
 
 
 def _artifact_uri(file_path: str, base_dir: Path) -> str:
-    """Return a forward-slash relative URI under base_dir when possible, else a file:// URI."""
+    """Return a workspace-relative URI when inside base_dir, else a relative or basename URI."""
     path = Path(file_path)
     try:
         resolved = path.resolve()
         base_resolved = base_dir.resolve()
     except OSError:
-        return quote(path.as_posix(), safe="/:")
+        return quote(path.name if path.is_absolute() else path.as_posix(), safe="/")
     try:
         rel = resolved.relative_to(base_resolved)
         return quote(rel.as_posix(), safe="/")
     except ValueError:
-        return resolved.as_uri()
+        if not path.is_absolute():
+            return quote(path.as_posix(), safe="/")
+        return quote(path.name, safe="/")
 
 
 def _parse_start_line(location: str) -> int | None:
@@ -70,6 +85,11 @@ def severity_to_sarif_level(severity: str) -> str:
     return SEVERITY_TO_LEVEL.get(severity.lower(), "note")
 
 
+def severity_to_security_severity(severity: str) -> str:
+    """Map a prompt-guard severity string to a GitHub Code Scanning security-severity score."""
+    return SEVERITY_TO_SCORE.get(severity.lower(), "3.0")
+
+
 def build_sarif(
     findings: list[Finding],
     unscannable: list[dict[str, str]] | None = None,
@@ -81,7 +101,7 @@ def build_sarif(
     rule_indices: dict[str, int] = {}
     results: list[dict[str, Any]] = []
 
-    def ensure_rule(rule_id: str, level: str) -> int:
+    def ensure_rule(rule_id: str, level: str, score: str) -> int:
         if rule_id not in rule_indices:
             rule_indices[rule_id] = len(rules)
             rules.append(
@@ -90,14 +110,25 @@ def build_sarif(
                     "name": _rule_name(rule_id),
                     "shortDescription": {"text": _rule_description(rule_id)},
                     "defaultConfiguration": {"level": level},
-                    "properties": {"tags": ["security", "prompt-injection"]},
+                    "properties": {
+                        "tags": ["security", "prompt-injection"],
+                        "security-severity": score,
+                    },
                 }
             )
+        else:
+            rule = rules[rule_indices[rule_id]]
+            current_level = rule["defaultConfiguration"]["level"]
+            if _LEVEL_RANK.get(level, 0) > _LEVEL_RANK.get(current_level, 0):
+                rule["defaultConfiguration"]["level"] = level
+            if float(score) > float(rule["properties"]["security-severity"]):
+                rule["properties"]["security-severity"] = score
         return rule_indices[rule_id]
 
     for finding in findings:
         level = severity_to_sarif_level(finding.severity)
-        rule_idx = ensure_rule(finding.channel, level)
+        score = severity_to_security_severity(finding.severity)
+        rule_idx = ensure_rule(finding.channel, level, score)
         physical: dict[str, Any] = {
             "artifactLocation": {
                 "uri": _artifact_uri(finding.file, root),
@@ -130,6 +161,7 @@ def build_sarif(
                 ],
                 "properties": {
                     "promptGuardSeverity": finding.severity.upper(),
+                    "security-severity": score,
                     "channel": finding.channel,
                     "location": finding.location,
                 },
@@ -139,7 +171,8 @@ def build_sarif(
     for entry in unscannable or []:
         rule_id = "scan_error"
         level = "error"
-        rule_idx = ensure_rule(rule_id, level)
+        score = SEVERITY_TO_SCORE["high"]
+        rule_idx = ensure_rule(rule_id, level, score)
         err = entry.get("error", "Unknown scan error")
         file_path = entry.get("file", "")
         results.append(
@@ -159,6 +192,7 @@ def build_sarif(
                 ],
                 "properties": {
                     "promptGuardSeverity": "HIGH",
+                    "security-severity": score,
                     "channel": rule_id,
                     "location": "scan",
                 },

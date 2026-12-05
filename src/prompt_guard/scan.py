@@ -2290,6 +2290,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--sanitize", action="store_true", help="Print a visible-text-only view with hidden content and injection-like lines removed")
 
 def run(args: argparse.Namespace) -> int:
+    if args.sanitize and (args.json or args.format is not None):
+        print("[ERROR] --sanitize cannot be combined with --json or --format", file=sys.stderr)
+        return 2
     targets = collect_targets(args.paths, args.recursive)
     if args.sanitize:
         from .sanitize import sanitize_path
