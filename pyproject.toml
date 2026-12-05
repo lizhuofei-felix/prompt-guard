@@ -23,7 +23,15 @@ requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-source-include = [".python-version", "SKILL.md", "scripts/**", "tests/**", "uv.lock"]
+source-include = [
+    ".python-version",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "SKILL.md",
+    "scripts/**",
+    "tests/**",
+    "uv.lock",
+]
 
 [dependency-groups]
 dev = [

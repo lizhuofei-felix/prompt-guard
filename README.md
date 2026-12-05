@@ -1,46 +1,64 @@
 # prompt-guard
 
-A deterministic scanner that looks for hidden text, obfuscated payloads and prompt-injection
-phrases in files an AI agent is about to read: PDF, Word, PowerPoint, Excel, HTML, SVG, images,
-Markdown and plain text. It also ships a tool-call hook that runs the scanner before an agent
-reads such a file, and a `--sanitize` mode that prints only what a human reader would see.
+Prompt Guard scans files before an AI agent reads them. It reports hidden text, obfuscated text
+and prompt-injection phrases in PDF, DOCX, PPTX, XLSX, HTML, SVG, image, Markdown and plain-text
+files. It also provides a visible-text extraction mode and a tool-call hook for Claude Code,
+Codex, Cursor and Antigravity.
 
-It is a boundary check, not a guarantee. It finds text that is concealed or that looks like an
-instruction to an assistant; it cannot judge prose it has no pattern for, and it does not read text
-drawn inside image pixels. See [SKILL.md](SKILL.md) for the full list of checks and limitations.
-
-The folder is also an agent skill: `SKILL.md` carries the skill front matter.
-
-- **License:** MIT, see [LICENSE](LICENSE).
-- **Network:** the scanner and the hook make no network calls (details below).
-- **Python:** 3.12 or newer, managed with [uv](https://docs.astral.sh/uv/).
+Detection is deterministic and pattern based. It covers recognized text channels and patterns.
+Image pixels, unknown phrasing and paths assembled dynamically by code are outside its coverage.
 
 ## Install
 
-Clone the repository that holds this skill and work inside the skill folder:
+Python 3.12 or newer is required. Run a scan on demand from the project's Git URL with uv:
 
 ```bash
-git clone https://github.com/lizhuofei-felix/skills.git
-cd skills/skills/prompt-guard
-uv sync --frozen
+uvx --from 'git+https://github.com/lizhuofei-felix/prompt-guard.git' prompt-guard scan "document.pdf"
 ```
 
-Or install it as a skill with `npx skills add lizhuofei-felix/skills --skill prompt-guard` (see the repository README), or copy the `skills/prompt-guard` folder anywhere and run `uv sync --frozen` inside it.
-
-`uv sync` creates `.venv/` inside the folder from `uv.lock`. Python packages are downloaded from PyPI
-the first time only (also when a later `uv run` has to recreate the environment). Nothing is
-installed globally.
-
-## Scan a file
+Install the command for repeated use or for a hook:
 
 ```bash
-uv run --project <skill-dir> --frozen python <skill-dir>/scripts/scan.py "<path>"
+uv tool install 'git+https://github.com/lizhuofei-felix/prompt-guard.git'
+# Or use pipx:
+pipx install 'git+https://github.com/lizhuofei-felix/prompt-guard.git'
 ```
 
-Options: `-r` recurse into directories, `--json` machine-readable output, `--strict` exit with code
-`2` on any HIGH, MEDIUM or SUSPECT finding or any file that cannot be scanned, `--sanitize` print the visible text only.
+Install the agent skill from the root `SKILL.md`:
 
-Severity:
+```bash
+npx skills add lizhuofei-felix/prompt-guard --skill prompt-guard
+```
+
+Run from a Git checkout with locked dependencies:
+
+```bash
+git clone https://github.com/lizhuofei-felix/prompt-guard.git
+cd prompt-guard
+uv sync --managed-python --frozen
+uv run --managed-python --frozen prompt-guard --help
+```
+
+If the checkout already exists, run `uv run --project "<checkout>" --frozen prompt-guard scan "document.pdf"`
+from any directory. The legacy commands `scripts/scan.py` and `scripts/hook_pre_tool_use.py` still
+work with `uv run --project "<checkout>" --frozen python "<checkout>/scripts/<script>.py"`.
+
+## Scan files
+
+```bash
+prompt-guard scan "document.pdf"
+prompt-guard scan --recursive --json --strict "documents/"
+prompt-guard scan --sanitize "document.pdf"
+```
+
+Use `-r` or `--recursive` to descend into directories and `--json` for structured findings.
+`--strict` exits with code 2 when a scan finds HIGH, MEDIUM or SUSPECT signals or when a selected
+file is unscannable. Ordinary scans return 0 even when they report findings or file errors.
+Missing paths emit a warning and are skipped. With `--sanitize`, the output is a visible-text view
+with hidden content and injection-like lines removed. In this mode, `--strict` exits 2 on
+extraction errors. Images have no sanitized text view.
+
+### Severities
 
 | Level | Meaning |
 | --- | --- |
@@ -61,36 +79,26 @@ finding in the channel `scan_error`, and the hook asks or denies like for any ot
 
 ## The hook
 
-`scripts/hook_pre_tool_use.py` is one program for four hosts. It reads a JSON event on standard
-input, scans the files the event would read and prints a JSON answer on standard output.
+`prompt-guard hook` reads a JSON event from standard input, scans the files the event refers to
+and prints a JSON decision on standard output. Install the command once before configuring hooks.
+If the host does not inherit your shell's `PATH`, substitute the shell-quoted absolute path to
+the installed `prompt-guard` executable in the examples.
 
-```bash
-uv run --project <skill-dir> --frozen python <skill-dir>/scripts/hook_pre_tool_use.py \
-  --client claude|codex|cursor|antigravity [--event <event>]
-```
-
-### What is verified, what is not
-
-This README states what the code does. What it cannot verify from this repository is how each
-host reads its hook configuration. Use the host's own documentation for the configuration syntax,
-point its pre-tool hook (and optionally its prompt hook) at the command above and pass the matching
-`--client`. The code accepts these events and payloads:
-
-| Host (`--client`) | Events the code accepts | Payload fields it reads | Answer it prints |
+| Host (`--client`) | Pre-tool event | Optional prompt event | Payload and decision |
 | --- | --- | --- | --- |
-| Claude Code (`claude`) | `PreToolUse` (default), `UserPromptSubmit` | `tool_name`, `tool_input`, `cwd`, `permission_mode`, `prompt` | `hookSpecificOutput` with `permissionDecision` `ask` or `deny`, or `additionalContext` |
-| Codex (`codex`) | the same as Claude Code (same wire format) | the same | the same |
-| Cursor (`cursor`) | `preToolUse`, `beforeSubmitPrompt` | `tool_name`, `tool_input`, `cwd`, `workspace_roots`, `attachments`, `prompt` | `permission` `allow`, `ask` or `deny`, plus `user_message`, `agent_message`, `additional_context` |
-| Antigravity (`antigravity`) | `PreToolUse` (default), `PreInvocation` | `toolCall.name`, `toolCall.args`, `cwd`, `conversationId`, `lastUserInput` | `decision` `allow`, `force_ask` or `deny`; for prompts an `injectSteps` system message |
+| Claude Code (`claude`) | `PreToolUse` | `UserPromptSubmit` | Reads `tool_name`, `tool_input`, `cwd`, `permission_mode` and `prompt`. Returns `hookSpecificOutput` with a permission decision or additional context. |
+| Codex (`codex`) | `PreToolUse` | `UserPromptSubmit` | Uses the same JSON payload and decision format as Claude Code. |
+| Cursor (`cursor`) | `preToolUse` | `beforeSubmitPrompt` | Also reads `workspace_roots` and `attachments`. Returns `permission` and optional `user_message`, `agent_message` or `additional_context`. |
+| Antigravity (`antigravity`) | `PreToolUse` | `PreInvocation` | Reads `toolCall.name`, `toolCall.args`, `cwd`, `conversationId` and `lastUserInput`. Returns `decision` or prompt `injectSteps`. |
 
-Tool calls it understands: `Read`, `ReadFile`, `read_file` (and `view_file` on Antigravity) read the
-path argument; `Bash`, `Shell`, `shell`, `shell_command`, `local_shell`, `exec_command` and
-Antigravity's `run_command` are searched for path-like words with a supported extension (it follows
-`cd`, expands globs and environment variables); for every other tool, all string arguments are
-searched the same way.
+The tests exercise the hook's JSON interface. The location and wiring of hook configuration
+depend on the host version.
 
-For Claude Code, whose hook format is documented by Anthropic, a `settings.json` entry looks like
-this (replace `<skill-dir>` with the absolute path of this folder):
+### Claude Code
+
+Merge the following entry into `~/.claude/settings.json` or the project's Claude Code settings.
+For the optional prompt hook, use the same command shape under `UserPromptSubmit` and append
+`--event UserPromptSubmit`.
 
 ```json
 {
@@ -98,14 +106,7 @@ this (replace `<skill-dir>` with the absolute path of this folder):
     "PreToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "uv run --project <skill-dir> --frozen python <skill-dir>/scripts/hook_pre_tool_use.py --client claude" }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          { "type": "command", "command": "uv run --project <skill-dir> --frozen python <skill-dir>/scripts/hook_pre_tool_use.py --client claude --event UserPromptSubmit" }
+          { "type": "command", "command": "prompt-guard hook --client claude" }
         ]
       }
     ]
@@ -113,18 +114,62 @@ this (replace `<skill-dir>` with the absolute path of this folder):
 }
 ```
 
-That snippet follows Claude Code's hook documentation, not this code: check it against your
-Claude Code version. For Codex, Cursor and Antigravity the code defines the input and output
-shapes in the table above; the configuration file and event names each host wants are not
-something this repository can confirm.
+### Codex
+
+Merge the following into the Codex `hooks.json` file (for example `~/.codex/hooks.json`).
+For the optional prompt hook, use the same command shape under `UserPromptSubmit` and append
+`--event UserPromptSubmit`.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "prompt-guard hook --client codex" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Cursor
+
+Merge the following into `~/.cursor/hooks.json` or the project's `.cursor/hooks.json`.
+For the optional prompt hook, add the command under `beforeSubmitPrompt` and append
+`--event beforeSubmitPrompt`.
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      { "command": "prompt-guard hook --client cursor --event preToolUse" }
+    ]
+  }
+}
+```
+
+### Antigravity
+
+Register a command hook for `PreToolUse` through the hook configuration supported by your
+Antigravity version. For the optional prompt event, register the second command for
+`PreInvocation`.
+
+```bash
+prompt-guard hook --client antigravity
+prompt-guard hook --client antigravity --event PreInvocation
+```
 
 ### What it blocks, asks about or lets through
 
 Files it looks at: `.pdf .docx .pptx .xlsx .html .htm .xhtml .svg .png .jpg .jpeg .webp .gif .tiff .tif`
 always, and `.md .markdown .txt .csv .xml .rtf .tex .eml` when the file exists and is not under a
 trusted directory. `.json`, `.yaml` and `.yml` files are **not** scanned by the hook (the command-line
-scanner does scan them). Files inside the skill folder itself are skipped, and so are the scanner's own
-commands (when nothing is chained onto them).
+scanner does scan them). A checkout-based hook skips its own checkout. A wheel-installed hook
+skips only its installed package directory. The hook also skips the recovery command it emits
+when it runs on its own.
 
 | Result of the scan | What the hook does |
 | --- | --- |
@@ -178,16 +223,15 @@ time) so it warns once per conversation and file version.
 
 ### No network calls
 
-Neither the scanner nor the hook opens a network connection: the scripts import no HTTP or socket
-code, and a test runs the scanner over every fixture with all socket functions replaced by
-functions that fail. The hook starts one other program, `ps`, and only for Antigravity. `uv` itself
-downloads packages from PyPI when the environment is first created.
+The scanner and hook run offline. The test suite replaces socket functions with functions
+that fail and runs the scanner over the fixtures. The hook starts `ps` for Antigravity only.
+Installation from Git can contact GitHub, and dependency installation can contact PyPI.
 
 ## Resource limits
 
 A limit is never a way to get a file reported as clean: a file that goes over one is **unscannable**
 (`[ERROR]` on the command line, a HIGH `scan_error` in the hook). The limits are constants in
-`scripts/limits.py`.
+`src/prompt_guard/limits.py`.
 
 | Limit | Value |
 | --- | --- |
@@ -213,7 +257,8 @@ PDF support uses two permissively licensed libraries instead of PyMuPDF (AGPL):
 - **pypdf** reads the objects around it: Info and XMP metadata, outline titles, attachments,
   optional-content layers, annotations and form field values.
 
-`scripts/pdf_extract.py` turns both into plain data classes. The checks live in `scripts/scan.py`.
+The PDF reader in `src/prompt_guard/pdf_extract.py` combines those results. The checks live in
+`src/prompt_guard/scan.py`.
 The limitations of this approach are listed in [SKILL.md](SKILL.md).
 
 ## Dependencies and licenses
@@ -242,14 +287,27 @@ The optional third-party `snyk-agent-scan` (Apache-2.0) is not a dependency; see
 ## Tests
 
 ```bash
-uv sync --frozen
-uv run --frozen pytest
+uv sync --managed-python --frozen
+uv run --managed-python --frozen pytest
 ```
 
 The suite builds its PDFs, Office files, HTML, SVG, Markdown and images on the fly. It checks each
 PDF check on small files made to trip it and on clean files that must stay clean, every other
 format, the sanitized view, unscannable files, the hook (answers per host, trusted directories,
 logging) and that no network code is reached.
+
+## Limitations
+
+The scanner extracts text and metadata from supported formats. It has no OCR, legacy Office
+binary parser or general archive scanner. Pattern matching can miss unfamiliar wording and flag
+legitimate content. The hook can extract literal paths and expand ordinary globs or environment
+variables. It cannot resolve a path generated dynamically by a script. See the format-specific
+limits in [SKILL.md](SKILL.md).
+
+## Security and license
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+The project is licensed under the [MIT License](LICENSE).
 
 ## False positives on real documents
 
