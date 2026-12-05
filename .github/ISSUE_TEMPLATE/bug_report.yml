@@ -14,7 +14,7 @@ body:
     attributes:
       label: Version or commit SHA
       description: Output of `git rev-parse --short HEAD` or installed package version.
-      placeholder: e.g. 0.3.0 / 3f672dd
+      placeholder: e.g. 0.4.0 / 2fb9de4
     validations:
       required: true
   - type: input

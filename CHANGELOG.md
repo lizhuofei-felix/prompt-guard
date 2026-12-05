@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-06
+
 - Add SARIF 2.1.0 output (`prompt-guard scan --format sarif`) mapping `HIGH` to `error`, `MEDIUM` to `warning`, and `SUSPECT`/`LOW` to `note`, with `security-severity` scores and offline OASIS schema validation in tests.
 - Add `--exclude-dir` for recursive directory scans and a SHA-pinned composite GitHub Action (`action.yml`) with lockfile-based installation (`uv sync --frozen --no-dev`), default exclusions (`.git`, `.venv`, `node_modules`), optional SARIF upload, and a dogfooding workflow.
 - Add a reproducible synthetic evaluation benchmark (`scripts/evaluate.py`, `docs/EVALUATION.md`) covering original and paraphrased payload sets plus quoted-injection and multilingual benign cases, guarded by two-sided baseline and doc-sync tests.

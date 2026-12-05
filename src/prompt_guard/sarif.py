@@ -42,7 +42,7 @@ def _tool_version() -> str:
     try:
         return version("prompt-guard")
     except PackageNotFoundError:
-        return "0.3.0"
+        return "0.4.0"
 
 
 def _artifact_uri(file_path: str, base_dir: Path) -> str:

@@ -1,6 +1,6 @@
 [project]
 name = "prompt-guard"
-version = "0.3.0"
+version = "0.4.0"
 description = "Deterministic pre-ingestion scanner and tool-call hook for hidden text and prompt injection in PDF, Office, HTML, SVG, image, Markdown and text files."
 readme = "README.md"
 license = "MIT"
