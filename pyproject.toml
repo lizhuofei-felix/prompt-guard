@@ -1,11 +1,34 @@
 [project]
-name = "prompt-guard"
-version = "0.4.1"
+name = "prompt-guard-scanner"
+version = "0.4.2"
 description = "Deterministic pre-ingestion scanner and tool-call hook for hidden text and prompt injection in PDF, Office, HTML, SVG, image, Markdown and text files."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Felix Li" }]
 requires-python = ">=3.12"
+keywords = [
+    "prompt-injection",
+    "security",
+    "llm",
+    "ai-agents",
+    "scanner",
+    "pdf",
+    "sarif",
+    "claude-code",
+    "mcp",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = [
     "beautifulsoup4>=4.12.0",
     "pdfminer.six>=20260107",
@@ -16,13 +39,18 @@ dependencies = [
 prompt-guard = "prompt_guard.cli:main"
 
 [project.urls]
-Repository = "https://github.com/lzffelix/prompt-guard"
+Homepage = "https://github.com/lzffelix/prompt-guard"
+Documentation = "https://github.com/lzffelix/prompt-guard/blob/main/docs/README.md"
+Source = "https://github.com/lzffelix/prompt-guard"
+Issues = "https://github.com/lzffelix/prompt-guard/issues"
+Changelog = "https://github.com/lzffelix/prompt-guard/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
+module-name = "prompt_guard"
 source-include = [
     ".python-version",
     "CHANGELOG.md",

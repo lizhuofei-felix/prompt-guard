@@ -261,3 +261,28 @@ def test_legacy_checkout_script_supports_sarif(tmp_path: Path) -> None:
     sarif = json.loads(res.stdout)
     assert_sarif_210_shape(sarif)
     assert len(sarif["runs"][0]["results"]) >= 1
+
+
+def test_sarif_tool_version_uses_distribution_and_fallback_matches_pyproject(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import tomllib
+    from importlib.metadata import PackageNotFoundError, version
+    import prompt_guard.sarif as sarif_mod
+
+    pyproject = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    expected_version = pyproject["project"]["version"]
+
+    # Installed distribution metadata must resolve under the PyPI distribution name.
+    assert version("prompt-guard-scanner") == expected_version
+    assert sarif_mod._tool_version() == expected_version
+
+    seen_names: list[str] = []
+
+    def fake_missing(dist_name: str) -> str:
+        seen_names.append(dist_name)
+        raise PackageNotFoundError(dist_name)
+
+    monkeypatch.setattr(sarif_mod, "version", fake_missing)
+    assert sarif_mod._tool_version() == expected_version
+    assert seen_names == ["prompt-guard-scanner"]

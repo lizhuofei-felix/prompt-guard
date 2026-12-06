@@ -27,5 +27,10 @@ def test_skill_names_match_repository_convention():
     title = re.search(r"^ {0,3}#(?:[ \t]+(.*?)(?:[ \t]+#+)?)?[ \t]*$", readme, re.MULTILINE)
     assert title and title[1] == name, f"README.md H1 must be {name}"
 
-    project = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert project["name"] == name, f"pyproject.toml project.name must be {name}"
+    pyproject = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))
+    project = pyproject["project"]
+    assert project["name"] == "prompt-guard-scanner", (
+        "pyproject.toml project.name must be prompt-guard-scanner"
+    )
+    assert project["scripts"].get("prompt-guard") == "prompt_guard.cli:main"
+    assert pyproject["tool"]["uv"]["build-backend"]["module-name"] == "prompt_guard"

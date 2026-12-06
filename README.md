@@ -1,8 +1,8 @@
 # prompt-guard
 
 [![CI](https://github.com/lzffelix/prompt-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/lzffelix/prompt-guard/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python >=3.12](https://img.shields.io/badge/Python-%3E%3D3.12-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/lzffelix/prompt-guard/blob/main/LICENSE)
+[![Python >=3.12](https://img.shields.io/badge/Python-%3E%3D3.12-blue.svg)](https://github.com/lzffelix/prompt-guard/blob/main/pyproject.toml)
 
 Prompt Guard scans files before an AI agent reads them. It reports hidden text, obfuscated text
 and prompt-injection phrases in PDF, DOCX, PPTX, XLSX, HTML, SVG, image, Markdown and plain-text
@@ -14,19 +14,30 @@ Image pixels, unknown phrasing and paths assembled dynamically by code are outsi
 
 ## Install
 
-Python 3.12 or newer is required. Run on demand from the project's Git URL with uv:
+Python 3.12 or newer is required. The PyPI distribution name is `prompt-guard-scanner`, and it installs the `prompt-guard` command (available on PyPI starting with `0.4.2`).
+
+Run on demand from PyPI with `uvx`:
 
 ```bash
-uvx --from git+https://github.com/lzffelix/prompt-guard prompt-guard --help
-uvx --from 'git+https://github.com/lzffelix/prompt-guard.git' prompt-guard scan "document.pdf"
+uvx --from prompt-guard-scanner prompt-guard --help
+uvx --from prompt-guard-scanner prompt-guard scan "document.pdf"
 ```
 
-Install the command for repeated use or for a hook:
+Install from PyPI for repeated use or for a hook:
 
 ```bash
-uv tool install 'git+https://github.com/lzffelix/prompt-guard.git'
+uv tool install prompt-guard-scanner
 # Or use pipx:
-pipx install 'git+https://github.com/lzffelix/prompt-guard.git'
+pipx install prompt-guard-scanner
+```
+
+To install from GitHub or pin a specific Git release tag (for example `v0.4.2` or `v0.4.1`):
+
+```bash
+uvx --from 'git+https://github.com/lzffelix/prompt-guard.git@v0.4.2' prompt-guard scan "document.pdf"
+uv tool install 'git+https://github.com/lzffelix/prompt-guard.git@v0.4.2'
+# Or use pipx:
+pipx install 'git+https://github.com/lzffelix/prompt-guard.git@v0.4.2'
 ```
 
 Install the agent skill from the root `SKILL.md`:
@@ -89,7 +100,7 @@ finding in the channel `scan_error`, and the hook asks or denies like for any ot
 
 ## GitHub Action
 
-The repository includes a composite GitHub Action at [`action.yml`](action.yml) that installs
+The repository includes a composite GitHub Action at [`action.yml`](https://github.com/lzffelix/prompt-guard/blob/main/action.yml) that installs
 `prompt-guard` from `uv.lock` into an isolated environment with `uv`, scans the selected paths,
 and optionally writes and uploads a SARIF 2.1.0 report to GitHub Code Scanning. It is available on
 `main` and ships with releases from `v0.4.0` on; `v0.3.0` does not contain `action.yml`.
@@ -110,7 +121,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: lzffelix/prompt-guard@v0.4.1 # pinning a full commit SHA is recommended
+      - uses: lzffelix/prompt-guard@v0.4.2 # pinning a full commit SHA is recommended
         with:
           paths: "docs/ fixtures/"
           recursive: "true"
@@ -134,7 +145,7 @@ jobs:
 
 Outputs: `exit-code` (scan process exit code) and `sarif-file` (path written when SARIF is generated).
 When `upload-sarif` is `"true"`, the action uploads the SARIF report before enforcing a non-zero
-`--strict` exit code. See [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml) for a
+`--strict` exit code. See [`.github/workflows/dogfood.yml`](https://github.com/lzffelix/prompt-guard/blob/main/.github/workflows/dogfood.yml) for a
 workflow that exercises the action against generated clean and intentional sample fixtures.
 
 ## The hook
@@ -285,7 +296,7 @@ time) so it warns once per conversation and file version.
 
 The scanner and hook run offline. The test suite replaces socket functions with functions
 that fail and runs the scanner over the fixtures. The hook starts `ps` for Antigravity only.
-Installation from Git can contact GitHub, and dependency installation can contact PyPI.
+Installation from PyPI or Git can contact PyPI and GitHub.
 
 ## Resource limits
 
@@ -319,7 +330,7 @@ PDF support uses two permissively licensed libraries instead of PyMuPDF (AGPL):
 
 The PDF reader in `src/prompt_guard/pdf_extract.py` combines those results. The checks live in
 `src/prompt_guard/scan.py`.
-The limitations of this approach are listed in [SKILL.md](SKILL.md).
+The limitations of this approach are listed in [SKILL.md](https://github.com/lzffelix/prompt-guard/blob/main/SKILL.md).
 
 ## Dependencies and licenses
 
@@ -362,19 +373,19 @@ The scanner extracts text and metadata from supported formats. It has no OCR, le
 binary parser or general archive scanner. Pattern matching can miss unfamiliar wording and flag
 legitimate content. The hook can extract literal paths and expand ordinary globs or environment
 variables. It cannot resolve a path generated dynamically by a script. See the format-specific
-limits in [SKILL.md](SKILL.md).
+limits in [SKILL.md](https://github.com/lzffelix/prompt-guard/blob/main/SKILL.md).
 
 ## Documentation and contributing
 
-- [Documentation index](docs/README.md)
-- [Synthetic evaluation benchmark](docs/EVALUATION.md) (see also `scripts/evaluate.py`)
-- [Releasing and PyPI Trusted Publishing notes](docs/RELEASING.md)
-- [Contributing](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Documentation index](https://github.com/lzffelix/prompt-guard/blob/main/docs/README.md)
+- [Synthetic evaluation benchmark](https://github.com/lzffelix/prompt-guard/blob/main/docs/EVALUATION.md) (see also `scripts/evaluate.py`)
+- [Releasing and PyPI Trusted Publishing notes](https://github.com/lzffelix/prompt-guard/blob/main/docs/RELEASING.md)
+- [Contributing](https://github.com/lzffelix/prompt-guard/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/lzffelix/prompt-guard/blob/main/CODE_OF_CONDUCT.md)
 
 ## Security and license
 
-Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-The project is licensed under the [MIT License](LICENSE).
+Report vulnerabilities privately as described in [SECURITY.md](https://github.com/lzffelix/prompt-guard/blob/main/SECURITY.md).
+The project is licensed under the [MIT License](https://github.com/lzffelix/prompt-guard/blob/main/LICENSE).
 
 ## False positives on real documents
 

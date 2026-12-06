@@ -17,10 +17,16 @@ The scanner makes no network calls. A tool-call hook can run it automatically on
 
 ## 1. Supported formats and checks
 
-Run the scanner on the untrusted path before reading it:
+Run the scanner on the untrusted path before reading it (the PyPI package is `prompt-guard-scanner`, which provides the `prompt-guard` command; PyPI releases start with `0.4.2`):
 
 ```bash
-uvx --from 'git+https://github.com/lzffelix/prompt-guard.git' prompt-guard scan "<path>"
+uvx --from prompt-guard-scanner prompt-guard scan "<path>"
+```
+
+Or run from a pinned Git tag on GitHub:
+
+```bash
+uvx --from 'git+https://github.com/lzffelix/prompt-guard.git@v0.4.2' prompt-guard scan "<path>"
 ```
 
 If a local project checkout is available, use its locked dependencies:
@@ -98,7 +104,7 @@ Use it to inspect raw tool descriptions for hidden instructions aimed at the ass
 
 ## 4. Commands, network and file access
 
-- The skill runs `uvx --from <git-url> prompt-guard scan` or the checkout's `uv run --managed-python --project
+- The skill runs `uvx --from prompt-guard-scanner prompt-guard scan`, `uvx --from <git-url> prompt-guard scan`, or the checkout's `uv run --managed-python --project
   <checkout> --frozen prompt-guard scan`. The scanner reads the specified files and directories.
   Findings and sanitized text go to standard output, and scan errors go to standard error. The
   scanner writes no files and opens no network connections.

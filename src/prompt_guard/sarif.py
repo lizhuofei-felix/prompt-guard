@@ -40,9 +40,9 @@ _LINE_SUFFIX_RE = re.compile(r":line\s+(\d+)\s*$")
 
 def _tool_version() -> str:
     try:
-        return version("prompt-guard")
+        return version("prompt-guard-scanner")
     except PackageNotFoundError:
-        return "0.4.1"
+        return "0.4.2"
 
 
 def _artifact_uri(file_path: str, base_dir: Path) -> str:

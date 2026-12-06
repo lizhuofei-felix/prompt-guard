@@ -27,6 +27,7 @@ Edit `AGENTS.md` when changing the rules.
 
 ## Naming
 
-- Keep the project, CLI, and skill names as `prompt-guard`. Use `prompt_guard` for the Python package.
+- Keep the CLI and skill names as `prompt-guard`, the PyPI distribution name as
+  `prompt-guard-scanner`, and `prompt_guard` for the Python import package.
 - Use lowercase snake_case for Python files and `test_<topic>.py` for test files.
 - Use imperative lowercase kebab-case for branch names and `v<major>.<minor>.<patch>` for release tags.

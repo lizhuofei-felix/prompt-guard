@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-06
+
+- Added PyPI package metadata for distribution `prompt-guard-scanner` (installing the `prompt-guard` command) and a Trusted Publishing job; no behaviour change.
+
 ## 0.4.1 - 2026-12-06
 
 - Changed: repository moved to the account `lzffelix`; no behaviour change besides URLs in SARIF output.
