@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security Vulnerability / Scanner Bypass
-    url: https://github.com/lizhuofei-felix/prompt-guard/security/advisories/new
+    url: https://github.com/lzffelix/prompt-guard/security/advisories/new
     about: Privately report a hidden-text bypass, parser crash, or resource-limit issue (see SECURITY.md).

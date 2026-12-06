@@ -13,14 +13,14 @@ disable-model-invocation: false
 # Prompt guard
 
 Deterministic boundary checks against indirect prompt injection and MCP tool poisoning.
-The scanner makes no network calls. A tool-call hook can run it automatically on document, image and text files before a read tool or a document-reading shell command completes, on Claude Code, Codex, Cursor and Antigravity. See the [project README installation instructions](https://github.com/lizhuofei-felix/prompt-guard#install).
+The scanner makes no network calls. A tool-call hook can run it automatically on document, image and text files before a read tool or a document-reading shell command completes, on Claude Code, Codex, Cursor and Antigravity. See the [project README installation instructions](https://github.com/lzffelix/prompt-guard#install).
 
 ## 1. Supported formats and checks
 
 Run the scanner on the untrusted path before reading it:
 
 ```bash
-uvx --from 'git+https://github.com/lizhuofei-felix/prompt-guard.git' prompt-guard scan "<path>"
+uvx --from 'git+https://github.com/lzffelix/prompt-guard.git' prompt-guard scan "<path>"
 ```
 
 If a local project checkout is available, use its locked dependencies:

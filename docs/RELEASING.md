@@ -25,7 +25,7 @@ long-lived API tokens, configure [PyPI Trusted Publishing](https://docs.pypi.org
 
 1. On PyPI (under the `prompt-guard` project's *Publishing* settings, or *Pending Publishers* before
    the first release), add a GitHub publisher with:
-   - **Owner:** `lizhuofei-felix`
+   - **Owner:** `lzffelix`
    - **Repository:** `prompt-guard`
    - **Workflow name:** `release.yml`
    - **Environment name:** `pypi` (recommended; configure a matching GitHub Actions environment with

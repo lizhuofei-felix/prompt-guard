@@ -1,6 +1,6 @@
 # prompt-guard
 
-[![CI](https://github.com/lizhuofei-felix/prompt-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/lizhuofei-felix/prompt-guard/actions/workflows/ci.yml)
+[![CI](https://github.com/lzffelix/prompt-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/lzffelix/prompt-guard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python >=3.12](https://img.shields.io/badge/Python-%3E%3D3.12-blue.svg)](pyproject.toml)
 
@@ -17,28 +17,28 @@ Image pixels, unknown phrasing and paths assembled dynamically by code are outsi
 Python 3.12 or newer is required. Run on demand from the project's Git URL with uv:
 
 ```bash
-uvx --from git+https://github.com/lizhuofei-felix/prompt-guard prompt-guard --help
-uvx --from 'git+https://github.com/lizhuofei-felix/prompt-guard.git' prompt-guard scan "document.pdf"
+uvx --from git+https://github.com/lzffelix/prompt-guard prompt-guard --help
+uvx --from 'git+https://github.com/lzffelix/prompt-guard.git' prompt-guard scan "document.pdf"
 ```
 
 Install the command for repeated use or for a hook:
 
 ```bash
-uv tool install 'git+https://github.com/lizhuofei-felix/prompt-guard.git'
+uv tool install 'git+https://github.com/lzffelix/prompt-guard.git'
 # Or use pipx:
-pipx install 'git+https://github.com/lizhuofei-felix/prompt-guard.git'
+pipx install 'git+https://github.com/lzffelix/prompt-guard.git'
 ```
 
 Install the agent skill from the root `SKILL.md`:
 
 ```bash
-npx skills add lizhuofei-felix/prompt-guard --skill prompt-guard
+npx skills add lzffelix/prompt-guard --skill prompt-guard
 ```
 
 Run from a Git checkout with locked dependencies:
 
 ```bash
-git clone https://github.com/lizhuofei-felix/prompt-guard.git
+git clone https://github.com/lzffelix/prompt-guard.git
 cd prompt-guard
 uv sync --managed-python --frozen
 uv run --managed-python --frozen prompt-guard --help
@@ -92,7 +92,7 @@ finding in the channel `scan_error`, and the hook asks or denies like for any ot
 The repository includes a composite GitHub Action at [`action.yml`](action.yml) that installs
 `prompt-guard` from `uv.lock` into an isolated environment with `uv`, scans the selected paths,
 and optionally writes and uploads a SARIF 2.1.0 report to GitHub Code Scanning. It is available on
-`main` and ships from the next release (`v0.4.0`); `v0.3.0` does not contain `action.yml`.
+`main` and ships with releases from `v0.4.0` on; `v0.3.0` does not contain `action.yml`.
 
 Pin the action to a full commit SHA (and pin `actions/checkout` by SHA). Private repositories may
 require GitHub Advanced Security to upload SARIF to Code Scanning:
@@ -110,7 +110,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: lizhuofei-felix/prompt-guard@<full-commit-sha> # v0.4.0
+      - uses: lzffelix/prompt-guard@v0.4.1 # pinning a full commit SHA is recommended
         with:
           paths: "docs/ fixtures/"
           recursive: "true"

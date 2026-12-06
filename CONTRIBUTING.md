@@ -7,7 +7,7 @@ Thank you for helping improve `prompt-guard`.
 Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) are required:
 
 ```bash
-git clone https://github.com/lizhuofei-felix/prompt-guard.git
+git clone https://github.com/lzffelix/prompt-guard.git
 cd prompt-guard
 uv sync --managed-python --frozen
 uv run --managed-python --frozen pytest

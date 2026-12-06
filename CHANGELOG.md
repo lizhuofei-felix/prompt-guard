@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-06
+
+- Changed: repository moved to the account `lzffelix`; no behaviour change besides URLs in SARIF output.
+
 ## 0.4.0 - 2026-12-06
 
 - Add SARIF 2.1.0 output (`prompt-guard scan --format sarif`) mapping `HIGH` to `error`, `MEDIUM` to `warning`, and `SUSPECT`/`LOW` to `note`, with `security-severity` scores and offline OASIS schema validation in tests.
@@ -17,7 +21,7 @@
 
 ## 0.2.0
 
-From the [upstream v0.2.0 release notes](https://github.com/lizhuofei-felix/skills/releases/tag/v0.2.0).
+From the [upstream v0.2.0 release notes](https://github.com/lzffelix/skills/releases/tag/v0.2.0).
 
 - Reduce false positives for script-toggled UI panels, short hidden labels, `@media print` rules, and white text on dark backgrounds in HTML, and for shading, single-character runs, and long non-prose metadata in DOCX.
 - Rate a boundary `U+FEFF` LOW. Rate up to 10 `U+200B` zero-width spaces MEDIUM when the text has no injection or instruction wording.

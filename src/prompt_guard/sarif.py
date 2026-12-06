@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
-REPO_URL = "https://github.com/lizhuofei-felix/prompt-guard"
+REPO_URL = "https://github.com/lzffelix/prompt-guard"
 
 SEVERITY_TO_LEVEL: dict[str, str] = {
     "high": "error",
@@ -42,7 +42,7 @@ def _tool_version() -> str:
     try:
         return version("prompt-guard")
     except PackageNotFoundError:
-        return "0.4.0"
+        return "0.4.1"
 
 
 def _artifact_uri(file_path: str, base_dir: Path) -> str:
