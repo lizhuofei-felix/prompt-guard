@@ -1,7 +1,7 @@
 # Documentation Index
 
 - [Evaluation Benchmark](EVALUATION.md) — Reproducible synthetic detection and false-positive benchmark (`scripts/evaluate.py`), exact baseline numbers, and explicit limits.
-- [Releasing](RELEASING.md) — Tag-triggered GitHub Release workflow (sdist and wheel) and instructions for enabling PyPI Trusted Publishing later.
+- [Releasing](RELEASING.md) — Tag-triggered GitHub Release and PyPI Trusted Publishing workflow (sdist and wheel) and owner setup instructions.
 
 ## Root Project Docs
 

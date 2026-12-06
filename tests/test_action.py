@@ -31,6 +31,31 @@ def test_action_and_workflows_pin_external_actions_by_sha() -> None:
             assert SHA_REF_RE.match(ref), f"{path.name}:{lineno} must pin action by 40-char SHA, got {ref!r}"
 
 
+def test_readme_has_no_relative_links_for_pypi() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    link_re = re.compile(r"\[(?:!\[[^\]]*\]\([^)]+\)|[^\]]+)\]\(([^)]+)\)")
+    relative = [
+        f"line {lineno}: {match.group(1)}"
+        for lineno, line in enumerate(readme.splitlines(), start=1)
+        for match in link_re.finditer(line)
+        if not match.group(1).startswith(("http://", "https://", "#"))
+    ]
+    assert not relative, f"README.md has relative links that break on PyPI: {relative}"
+
+
+def test_release_workflow_pypi_publish_job_is_isolated() -> None:
+    release_yml = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "\n  publish-pypi:\n" in release_yml
+    publish_block = release_yml.split("\n  publish-pypi:\n", 1)[1]
+    assert "needs: release" in publish_block
+    assert "environment: pypi" in publish_block
+    assert "startsWith(github.ref, 'refs/tags/v')" in publish_block
+    assert "id-token: write" in publish_block
+    assert "contents: write" not in publish_block
+    assert "actions/download-artifact@" in publish_block
+    assert "pypa/gh-action-pypi-publish@" in publish_block
+
+
 def test_dogfood_generated_fixtures_clean_and_samples(tmp_path: Path) -> None:
     clean_dir = tmp_path / "clean"
     sample_dir = tmp_path / "samples"
